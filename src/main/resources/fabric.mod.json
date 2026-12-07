@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "duelforge",
+  "version": "0.1.0",
+  "name": "DuelForge",
+  "description": "Custom PvP sparring bots for Minecraft 26.2.",
+  "authors": ["West"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.duelforge.DuelForgeMod"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "fabric-api": "*",
+    "java": ">=25"
+  }
+}
