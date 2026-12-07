@@ -31,10 +31,20 @@ public class DuelForgeBot extends PathfinderMob {
     public void aiStep() {
         super.aiStep();
         LivingEntity target = this.getTarget();
-        if (target != null && this.profile != null && this.profile.playstyle() == Playstyle.AOY) {
-            this.getLookControl().setLookAt(target, 30.0f, 30.0f);
-            this.getNavigation().moveTo(target, 1.45);
+        if (target == null || this.profile == null) {
+            return;
         }
+
+        double speed = switch (this.profile.playstyle()) {
+            case AOY -> 1.45;
+            case AGGRESSIVE -> 1.35;
+            case LAZY -> 0.85;
+            case CALM -> 1.05;
+            case ADAPTIVE, PLAYER_STYLE -> 1.20;
+        };
+
+        this.getLookControl().setLookAt(target, 30.0f, 30.0f);
+        this.getNavigation().moveTo(target, speed);
     }
 
     public void setProfile(BotProfile profile) {
