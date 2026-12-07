@@ -14,9 +14,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 public class DuelForgeBot extends PathfinderMob {
     private BotProfile profile;
+    private int stunCooldown = 0;
 
     public DuelForgeBot(EntityType<? extends PathfinderMob> entityType, Level level) {
         super(entityType, level);
@@ -33,6 +35,10 @@ public class DuelForgeBot extends PathfinderMob {
     @Override
     public void aiStep() {
         super.aiStep();
+        if (this.stunCooldown > 0) {
+            this.stunCooldown--;
+        }
+
         LivingEntity target = this.getTarget();
         if (target == null || this.profile == null) {
             return;
@@ -49,8 +55,32 @@ public class DuelForgeBot extends PathfinderMob {
         this.getLookControl().setLookAt(target, 30.0f, 30.0f);
         this.getNavigation().moveTo(target, speed);
 
-        if (!this.level().isClientSide() && this.distanceTo(target) < 4.5f) {
-            updateWeaponAndCrit(target);
+        if (!this.level().isClientSide()) {
+            tryStunSlam(target);
+            if (this.distanceTo(target) < 4.5f) {
+                updateWeaponAndCrit(target);
+            }
+        }
+    }
+
+    private void tryStunSlam(LivingEntity target) {
+        boolean canUseTech = this.profile.playstyle() == Playstyle.AGGRESSIVE
+            || this.profile.playstyle() == Playstyle.AOY
+            || this.profile.playstyle() == Playstyle.ADAPTIVE;
+
+        if (!canUseTech || this.stunCooldown > 0) {
+            return;
+        }
+
+        double dist = this.distanceTo(target);
+        if (this.onGround() && dist >= 4.0 && dist <= 9.0 && this.random.nextDouble() < this.profile.techExecution() * 0.08) {
+            this.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WIND_CHARGE));
+            Vec3 current = this.getDeltaMovement();
+            this.setDeltaMovement(current.x * 1.15, 0.85, current.z * 1.15);
+            this.hurtMarked = true;
+            this.stunCooldown = 60;
+        } else if (!this.onGround() && this.getDeltaMovement().y < -0.25 && dist <= 4.0) {
+            this.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.MACE));
         }
     }
 
