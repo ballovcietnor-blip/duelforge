@@ -2,6 +2,7 @@ package com.duelforge.bot;
 
 import com.duelforge.profile.BotProfile;
 import com.duelforge.profile.Playstyle;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
@@ -10,6 +11,8 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 
 public class DuelForgeBot extends PathfinderMob {
@@ -45,6 +48,25 @@ public class DuelForgeBot extends PathfinderMob {
 
         this.getLookControl().setLookAt(target, 30.0f, 30.0f);
         this.getNavigation().moveTo(target, speed);
+
+        if (!this.level().isClientSide() && this.distanceTo(target) < 4.5f) {
+            updateWeaponAndCrit(target);
+        }
+    }
+
+    private void updateWeaponAndCrit(LivingEntity target) {
+        boolean targetBlocking = target.isUsingItem() && target.getUseItem().is(Items.SHIELD);
+        ItemStack desiredWeapon = targetBlocking
+            ? new ItemStack(Items.NETHERITE_AXE)
+            : new ItemStack(Items.NETHERITE_SWORD);
+
+        if (!ItemStack.isSameItem(this.getMainHandItem(), desiredWeapon)) {
+            this.setItemInHand(InteractionHand.MAIN_HAND, desiredWeapon);
+        }
+
+        if (this.onGround() && this.random.nextDouble() < this.profile.critAccuracy() * 0.25) {
+            this.jumpFromGround();
+        }
     }
 
     public void setProfile(BotProfile profile) {
